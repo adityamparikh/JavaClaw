@@ -15,6 +15,7 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
 import org.springframework.ai.tool.definition.ToolDefinition;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -29,6 +30,8 @@ import java.util.List;
  *   <li>the owner always denies its tool (a deny grant, {@link ToolGrants}): refused without asking;</li>
  *   <li>the owner always allows its tool (an allow grant): runs;</li>
  *   <li>its tool is in the allow list: runs;</li>
+ *   <li>otherwise, when the owner can be asked and the decision model is sure that it only reads
+ *   ({@link ToolCallScreen}): runs;</li>
  *   <li>otherwise it waits for the owner's confirmation, or, when nobody can be asked
  *   ({@link ToolApprovals#CAN_ASK_TOOL_CONTEXT_KEY}), is not run.</li>
  * </ol>
@@ -56,7 +59,17 @@ public final class PolicyToolCallingManager implements ToolCallingManager {
     private final ToolGrants grants;
     private final ToolApprovals approvals;
 
+    private final ToolCallScreen screen;
+
+    /** Without screening: every call that needs the owner asks. */
     public PolicyToolCallingManager(ToolApprovalSettings settings, ToolGrants grants, ToolApprovals approvals) {
+        this(settings, grants, approvals, ToolCallScreen.NONE);
+    }
+
+    @Autowired
+    public PolicyToolCallingManager(ToolApprovalSettings settings, ToolGrants grants, ToolApprovals approvals,
+                                    ToolCallScreen screen) {
+        this.screen = screen;
         this.settings = settings;
         this.grants = grants;
         this.approvals = approvals;
@@ -90,14 +103,26 @@ public final class PolicyToolCallingManager implements ToolCallingManager {
     public ToolExecutionResult executeToolCalls(Prompt prompt, ChatResponse chatResponse) {
         AssistantMessage reply = reply(chatResponse);
         List<String> keys = ToolCallDecisions.toolCallKeys(reply);
-        List<Verdict> verdicts = verdicts(reply);
+        List<Verdict> verdicts = new ArrayList<>(verdicts(reply));
+        boolean canAsk = canAsk(prompt);
         List<String> asking = new ArrayList<>();
+        List<Integer> screenedIn = new ArrayList<>();
         for (int i = 0; i < keys.size(); i++) {
-            if (verdicts.get(i).kind() == Verdict.Kind.ASK) {
+            if (verdicts.get(i).kind() != Verdict.Kind.ASK) {
+                continue;
+            }
+            // Screening only spares the owner a question, so it happens only where one would be asked
+            if (canAsk && screen.onlyReads(reply.getToolCalls().get(i))) {
+                verdicts.set(i, new Verdict(Verdict.Kind.ALLOW, null, ToolApprovalOutcome.ALLOWED_BY_DECISION));
+                screenedIn.add(i);
+            } else {
                 asking.add(keys.get(i));
             }
         }
-        if (canAsk(prompt) && !asking.isEmpty()) {
+        if (canAsk && !asking.isEmpty()) {
+            // Logged now: the resumed turn does not screen again, and runs these as decided
+            screenedIn.forEach(i -> approvals.decidedByPolicy(sessionId(prompt), keys.get(i),
+                    reply.getToolCalls().get(i).name(), ToolApprovalOutcome.ALLOWED_BY_DECISION));
             throw new ToolCallConfirmationRequiredException(asking);
         }
         return run(prompt, chatResponse, verdicts, null);

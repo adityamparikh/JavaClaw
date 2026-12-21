@@ -8,6 +8,9 @@ public enum ToolApprovalOutcome {
     /** The owner allowed it, and it runs. */
     ALLOWED,
 
+    /** The decision model judged that it only reads, and it runs without asking. */
+    ALLOWED_BY_DECISION,
+
     /** The owner denied it; the model is told so. */
     DENIED,
 

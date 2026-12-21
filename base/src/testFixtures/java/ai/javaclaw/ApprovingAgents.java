@@ -9,6 +9,7 @@ import ai.javaclaw.agent.ToolGrants;
 import ai.javaclaw.llm.ChatClientRegistry;
 import ai.javaclaw.tools.PolicyToolCallingManager;
 import ai.javaclaw.tools.ToolApprovalSettings;
+import ai.javaclaw.tools.ToolCallScreen;
 import org.h2.jdbcx.JdbcConnectionPool;
 import org.springaicommunity.session.turn.TurnService;
 import org.springaicommunity.session.turn.advisor.TurnAdvisors;
@@ -63,6 +64,13 @@ public final class ApprovingAgents {
         return agent(ChatClient.builder(model).defaultTools(tools), sessionService, chatSessions, settings, grants, null);
     }
 
+    /** With a screen over the calls that would ask. */
+    public static DefaultAgent screeningAgent(ChatModel model, SessionService sessionService, ChatSessions chatSessions,
+                                              ToolApprovalSettings settings, ToolCallScreen screen, Object... tools) {
+        return agent(ChatClient.builder(model).defaultTools(tools), sessionService, chatSessions, settings, grants(), null,
+                screen);
+    }
+
     public static DefaultAgent agent(ChatModel model, SessionService sessionService, ChatSessions chatSessions,
                                      List<ToolCallback> tools) {
         return agent(ChatClient.builder(model).defaultTools(tools.toArray()), sessionService, chatSessions,
@@ -85,9 +93,15 @@ public final class ApprovingAgents {
     private static DefaultAgent agent(ChatClient.Builder builder, SessionService sessionService, ChatSessions chatSessions,
                                       ToolApprovalSettings settings, ToolGrants grants,
                                       Function<ToolCallingManager, ToolCallingAdvisor> toolLoop) {
+        return agent(builder, sessionService, chatSessions, settings, grants, toolLoop, ToolCallScreen.NONE);
+    }
+
+    private static DefaultAgent agent(ChatClient.Builder builder, SessionService sessionService, ChatSessions chatSessions,
+                                      ToolApprovalSettings settings, ToolGrants grants,
+                                      Function<ToolCallingManager, ToolCallingAdvisor> toolLoop, ToolCallScreen screen) {
         TurnService turns = new TurnService(sessionService);
         ToolApprovals approvals = new ToolApprovals(sessionService, turns, grants);
-        ToolCallingManager toolCalling = new PolicyToolCallingManager(settings, grants, approvals);
+        ToolCallingManager toolCalling = new PolicyToolCallingManager(settings, grants, approvals, screen);
         ChatClient chatClient = builder
                 .defaultAdvisors(toolLoop != null
                         ? toolLoop.apply(toolCalling)

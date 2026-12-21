@@ -56,6 +56,11 @@ agent:
       - takeScreenshot
     # Tools that never run: a call gets "This tool is blocked by JavaClaw's settings."
     deny: []
+    # Calls of these tools run without asking when the decision model (agent.llm.decision) is sure they only read.
+    # A convenience, not a security boundary. Without a decision model, they ask as usual.
+    screening:
+      tools: []
+      threshold: 0.98
 jobrunr:
   background-job-server:
     enabled: true

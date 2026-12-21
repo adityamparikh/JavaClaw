@@ -3,6 +3,7 @@ package ai.javaclaw;
 import ai.javaclaw.tasks.TaskManager;
 import ai.javaclaw.tools.JavaClawTaskTool;
 import ai.javaclaw.tools.ToolApprovalSettings;
+import ai.javaclaw.tools.ToolScreeningSettings;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 @Configuration
-@EnableConfigurationProperties(ToolApprovalSettings.class)
+@EnableConfigurationProperties({ToolApprovalSettings.class, ToolScreeningSettings.class})
 public class JavaClawConfiguration {
 
     public static final String AGENT_MD = "AGENT.private.md";

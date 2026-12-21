@@ -300,7 +300,7 @@ Key properties in `application.yaml`:
 
 ### Decision Model (optional)
 
-A decision model answers typed yes/no, choice and score questions with probabilities. No feature uses it yet. With [Ollama](https://ollama.com) 0.40.4 or later, pull one (`ollama pull d1-omni:600m`) and add to `app/src/main/resources/application.private.yaml`:
+A decision model answers typed yes/no, choice and score questions with probabilities. Without one, everything works as usual. With [Ollama](https://ollama.com) 0.40.4 or later, pull one (`ollama pull d1-omni:600m`) and add to `app/src/main/resources/application.private.yaml`:
 
 ```yaml
 agent:
@@ -310,6 +310,19 @@ agent:
       model: d1-omni:600m                # default
       base-url: http://localhost:11434   # default
 ```
+
+With a decision model, you can spare yourself some approval questions. Calls of the tools you list run without asking when the model is sure they only read. The list is empty by default:
+
+```yaml
+agent:
+  approval:
+    screening:
+      tools:
+        - Bash
+      threshold: 0.98   # default
+```
+
+This is a convenience, not a security boundary: a model can be wrong. An unclear or failed answer asks, the deny list and your lasting decisions come first, and nothing changes where no one can be asked. Arguments with shell chaining, pipes, redirects or substitution are never screened.
 
 ### Dynamic Tool Discovery
 
