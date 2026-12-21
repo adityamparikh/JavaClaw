@@ -300,7 +300,7 @@ Key properties in `application.yaml`:
 
 ### Decision Model (optional)
 
-A decision model answers typed yes/no, choice and score questions with probabilities. No feature uses it yet. With [Ollama](https://ollama.com) 0.40.4 or later, pull one (`ollama pull d1-omni:600m`) and add to `app/src/main/resources/application.private.yaml`:
+A decision model answers typed yes/no, choice and score questions with probabilities. No feature uses it yet. Choose it in the onboarding Provider step, or set it by hand. With [Ollama](https://ollama.com) 0.40.4 or later, pull one (`ollama pull d1-omni:600m`) and add to `app/src/main/resources/application.private.yaml`:
 
 ```yaml
 agent:

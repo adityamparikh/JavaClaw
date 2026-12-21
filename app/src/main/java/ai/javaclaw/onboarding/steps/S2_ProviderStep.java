@@ -25,10 +25,13 @@ public class S2_ProviderStep implements OnboardingProvider {
 
     private final AgentOnboardingProviders agentOnboardingProviders;
     private final Environment env;
+    private final DecisionModelOnboarding decisionModel;
 
-    public S2_ProviderStep(AgentOnboardingProviders agentOnboardingProviders, Environment env) {
+    public S2_ProviderStep(AgentOnboardingProviders agentOnboardingProviders, Environment env,
+                           DecisionModelOnboarding decisionModel) {
         this.agentOnboardingProviders = agentOnboardingProviders;
         this.env = env;
+        this.decisionModel = decisionModel;
     }
 
     @Override
@@ -44,6 +47,7 @@ public class S2_ProviderStep implements OnboardingProvider {
     public void prepareModel(Map<String, Object> session, Map<String, Object> model) {
         model.put("providers", agentOnboardingProviders.getAll());
         model.put("selectedProvider", session.getOrDefault(SESSION_PROVIDER, env.getProperty("agent.llm.providers.default.provider", "")));
+        decisionModel.prepareProviderChoice(session, model);
     }
 
     @Override
@@ -61,6 +65,7 @@ public class S2_ProviderStep implements OnboardingProvider {
             session.remove(SESSION_MODEL);
         }
         session.put(SESSION_PROVIDER, agentOnboardingProvider.getId());
+        decisionModel.chooseProvider(formParams, session);
         return null;
     }
 
@@ -86,6 +91,7 @@ public class S2_ProviderStep implements OnboardingProvider {
         if (StringUtils.hasText(model)) {
             props.put(base + ".model", model);
         }
+        decisionModel.addConfiguration(session, props);
         configurationManager.updateProperties(props);
     }
 }

@@ -24,6 +24,31 @@
             </div>
         </div>
 
+        {% if decisionProviders is not empty %}
+        <h3 class="title is-5 mb-2">Decision model <span class="has-text-grey has-text-weight-normal">(optional)</span></h3>
+        <p class="has-text-grey-dark mb-3">A small model that answers yes/no, choice and score questions, next to the chat model.</p>
+        <div class="fixed-grid has-1-cols has-1-cols-mobile has-3-cols-tablet mb-5">
+            <div class="grid">
+                <div class="cell">
+                    <label class="provider-card{% if selectedDecisionProvider == "" %} is-selected{% endif %}">
+                        <input type="radio" name="decisionProvider" value=""{% if selectedDecisionProvider == "" %} checked{% endif %}>
+                        <p class="title is-5 mt-3 mb-2">None</p>
+                        <p class="has-text-grey">Use the chat model only.</p>
+                    </label>
+                </div>
+                {% for decision in decisionProviders %}
+                <div class="cell">
+                    <label class="provider-card{% if decision.id == selectedDecisionProvider %} is-selected{% endif %}">
+                        <input type="radio" name="decisionProvider" value="{{ decision.id }}"{% if decision.id == selectedDecisionProvider %} checked{% endif %}>
+                        <p class="title is-5 mt-3 mb-2">{{ decision.label }}</p>
+                        <p class="has-text-grey">{{ decision.slogan }}</p>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
         <div class="buttons mt-4">
             <a class="button is-light is-medium" href="{{ previousStepUrl }}">Back</a>
             <button class="button is-primary is-medium" type="submit">Continue</button>

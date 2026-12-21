@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 @Order(30)
@@ -20,7 +21,11 @@ public class S3_CredentialsStep implements OnboardingProvider {
     private final Environment env;
     private final AgentOnboardingProviders agentOnboardingProviders;
 
-    public S3_CredentialsStep(Environment env, AgentOnboardingProviders agentOnboardingProviders) {
+    private final DecisionModelOnboarding decisionModel;
+
+    public S3_CredentialsStep(Environment env, AgentOnboardingProviders agentOnboardingProviders,
+                              DecisionModelOnboarding decisionModel) {
+        this.decisionModel = decisionModel;
         this.env = env;
         this.agentOnboardingProviders = agentOnboardingProviders;
     }
@@ -65,6 +70,7 @@ public class S3_CredentialsStep implements OnboardingProvider {
         model.put("model", selectedModel);
         model.put("modelChoices", modelChoices(provider, selectedModel));
         provider.readinessProblem().ifPresent(problem -> model.put("readinessProblem", problem));
+        decisionModel.prepareCredentials(session, model);
     }
 
     @Override
@@ -90,6 +96,11 @@ public class S3_CredentialsStep implements OnboardingProvider {
         String readinessProblem = provider.readinessProblem().orElse(null);
         if (readinessProblem != null) {
             return readinessProblem;
+        }
+
+        Optional<String> decisionProblem = decisionModel.submitCredentials(formParams, session);
+        if (decisionProblem.isPresent()) {
+            return decisionProblem.get();
         }
 
         session.put(S2_ProviderStep.SESSION_BASE_URL, baseUrl);
