@@ -56,6 +56,13 @@ agent:
       - takeScreenshot
     # Tools that never run: a call gets "This tool is blocked by JavaClaw's settings."
     deny: []
+  notifications:
+    recurring:
+      # Names of recurring tasks whose routine results stay quiet. Needs agent.llm.decision; without it, everything
+      # notifies. List monitoring tasks only: a reminder looks routine to a small model.
+      quiet-tasks: []
+      # Quiet only when the probability that the result is routine reaches this
+      routine-threshold: 0.75
 jobrunr:
   background-job-server:
     enabled: true

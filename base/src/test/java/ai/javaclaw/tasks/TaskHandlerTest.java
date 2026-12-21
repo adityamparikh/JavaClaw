@@ -7,6 +7,7 @@ import ai.javaclaw.agent.SessionChannel;
 import ai.javaclaw.agent.SessionKind;
 import ai.javaclaw.channels.ChannelRegistry;
 import ai.javaclaw.tasks.TaskHandler.TaskResult;
+import ai.javaclaw.channels.Channel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,6 +23,8 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -36,6 +39,10 @@ class TaskHandlerTest {
     Agent agentMock;
     @Mock
     ChannelRegistry channelRegistryMock;
+    @Mock
+    RecurringNotificationFilter filterMock;
+    @Mock
+    Channel channelMock;
 
     TaskRepository taskRepository;
     TaskHandler taskHandler;
@@ -43,7 +50,7 @@ class TaskHandlerTest {
     @BeforeEach
     void setUp() throws IOException {
         taskRepository = new FileSystemTaskRepository(new FileSystemResource(workspaceDir));
-        taskHandler = new TaskHandler(agentMock, taskRepository, channelRegistryMock);
+        taskHandler = new TaskHandler(agentMock, taskRepository, channelRegistryMock, filterMock);
     }
 
     // -----------------------------------------------------------------------
@@ -62,6 +69,32 @@ class TaskHandlerTest {
         assertThat(request.kind()).isEqualTo(SessionKind.TASK);
         assertThat(request.channel()).isEqualTo(SessionChannel.INTERNAL);
         assertThat(request.conversation()).isEqualTo(ConversationKey.task(task.getId()));
+    }
+
+    @Test
+    void aRoutineRecurringRunIsSavedButNotSent() {
+        Task task = givenATodoTask("Backup");
+        TaskResult result = new TaskResult(Task.Status.completed, "done");
+        when(agentMock.prompt(any(AgentRequest.class), eq(TaskResult.class))).thenReturn(result);
+        when(filterMock.isRoutine(any(Task.class), eq(result))).thenReturn(true);
+
+        taskHandler.executeRecurringRun(task.getId());
+
+        verifyNoInteractions(channelRegistryMock);
+        assertThat(taskRepository.getTaskById(task.getId()).getStatus()).isEqualTo(Task.Status.completed);
+    }
+
+    @Test
+    void aOneOffTaskIsNotFiltered() {
+        Task task = givenATodoTask("Buy milk");
+        when(agentMock.prompt(any(AgentRequest.class), eq(TaskResult.class)))
+                .thenReturn(new TaskResult(Task.Status.completed, "done"));
+        when(channelRegistryMock.getLatestChannel()).thenReturn(channelMock);
+
+        taskHandler.executeTask(task.getId());
+
+        verifyNoInteractions(filterMock);
+        verify(channelMock).sendMessage("📋 Task 'Buy milk' completed:\ndone");
     }
 
     private AgentRequest requestPassedToAgent() {

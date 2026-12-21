@@ -1,5 +1,6 @@
 package ai.javaclaw;
 
+import ai.javaclaw.tasks.RecurringNotificationSettings;
 import ai.javaclaw.tasks.TaskManager;
 import ai.javaclaw.tools.JavaClawTaskTool;
 import ai.javaclaw.tools.ToolApprovalSettings;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 @Configuration
-@EnableConfigurationProperties(ToolApprovalSettings.class)
+@EnableConfigurationProperties({ToolApprovalSettings.class, RecurringNotificationSettings.class})
 public class JavaClawConfiguration {
 
     public static final String AGENT_MD = "AGENT.private.md";

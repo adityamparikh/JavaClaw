@@ -25,15 +25,28 @@ public class TaskHandler {
     private final Agent agent;
     private final TaskRepository taskRepository;
     private final ChannelRegistry channelRegistry;
+    private final RecurringNotificationFilter notificationFilter;
 
-    public TaskHandler(Agent agent, TaskRepository taskRepository, ChannelRegistry channelRegistry) {
+    public TaskHandler(Agent agent, TaskRepository taskRepository, ChannelRegistry channelRegistry,
+                       RecurringNotificationFilter notificationFilter) {
         this.agent = agent;
         this.taskRepository = taskRepository;
         this.channelRegistry = channelRegistry;
+        this.notificationFilter = notificationFilter;
     }
 
     @Job(name = "%0", retries = 3)
     public void executeTask(String taskId) {
+        run(taskId, false);
+    }
+
+    /** A run of a recurring task, whose result may be too routine to tell the owner about. */
+    @Job(name = "%0", retries = 3)
+    public void executeRecurringRun(String taskId) {
+        run(taskId, true);
+    }
+
+    private void run(String taskId, boolean recurring) {
         Task task = taskRepository.getTaskById(taskId);
 
         if (!Task.Status.todo.equals(task.getStatus())) {
@@ -47,7 +60,9 @@ public class TaskHandler {
             TaskResult result = agent.prompt(new AgentRequest(ConversationKey.task(taskId), SessionKind.TASK, SessionChannel.INTERNAL, agentInput),
                     TaskResult.class);
             taskRepository.save(inProgress.withFeedback(result.feedback()).withStatus(result.newStatus()));
-            notifyUser(task.getName(), result);
+            if (!recurring || !notificationFilter.isRoutine(task, result)) {
+                notifyUser(task.getName(), result);
+            }
             LOGGER.info("Finished task: {} with status {}", task.getName(), result.newStatus());
         } catch (Exception e) {
             taskRepository.save(inProgress.withStatus(Task.Status.todo));

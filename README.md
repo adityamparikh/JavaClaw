@@ -300,7 +300,7 @@ Key properties in `application.yaml`:
 
 ### Decision Model (optional)
 
-A decision model answers typed yes/no, choice and score questions with probabilities. No feature uses it yet. With [Ollama](https://ollama.com) 0.40.4 or later, pull one (`ollama pull d1-omni:600m`) and add to `app/src/main/resources/application.private.yaml`:
+A decision model answers typed yes/no, choice and score questions with probabilities. Without one, everything works as usual. With [Ollama](https://ollama.com) 0.40.4 or later, pull one (`ollama pull d1-omni:600m`) and add to `app/src/main/resources/application.private.yaml`:
 
 ```yaml
 agent:
@@ -310,6 +310,21 @@ agent:
       model: d1-omni:600m                # default
       base-url: http://localhost:11434   # default
 ```
+
+With a decision model, JavaClaw can stay quiet about routine results of the recurring tasks you name. The list is empty by default:
+
+```yaml
+agent:
+  notifications:
+    recurring:
+      quiet-tasks:
+        - website-check
+      routine-threshold: 0.75   # default
+```
+
+Name monitoring tasks only. In a trial with `d1-omni:600m`, "Reminder: call mum" was judged routine with probability 1.0, so don't list reminders or digests.
+
+One-off tasks, tasks waiting for your input, and runs where a tool call was not run because no one could be asked always notify. So does any unclear or failed answer. The result is saved in the task file either way.
 
 ### Dynamic Tool Discovery
 

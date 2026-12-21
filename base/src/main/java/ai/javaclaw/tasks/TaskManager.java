@@ -70,7 +70,7 @@ public class TaskManager {
 
     public void createTaskFromRecurringTask(RecurringTask recurringTask) {
         Task task = taskRepository.save(Task.newTask(recurringTask.getName(), recurringTask.getDescription()));
-        jobScheduler.<TaskHandler>enqueue(x -> x.executeTask(task.getId()));
+        jobScheduler.<TaskHandler>enqueue(x -> x.executeRecurringRun(task.getId()));
         log.info("Task '{}' ({}) has been created from recurring task.", task.getName(), task.getId());
     }
 }

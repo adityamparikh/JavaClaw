@@ -104,6 +104,18 @@ class ToolApprovalSettingsTest {
         assertThat(tools.forecastRuns).hasValue(0);
     }
 
+    @Test
+    void aCallRefusedBecauseNobodyCanBeAskedIsReportedForItsSessionOnce() {
+        ToolApprovals approvals = new ToolApprovals(store.service, turns, store.grants);
+
+        approvals.decidedByPolicy("s1", "call-1", "weather", ToolApprovalOutcome.NO_ONE_TO_ASK);
+        approvals.decidedByPolicy("s2", "call-1", "weather", ToolApprovalOutcome.DENIED_BY_POLICY);
+
+        assertThat(approvals.takeBlocked("s1")).isTrue();
+        assertThat(approvals.takeBlocked("s1")).isFalse();
+        assertThat(approvals.takeBlocked("s2")).isFalse();
+    }
+
     record Answer(String text) {}
 
     private String askInTheWebChat(ToolThenAnswerModel model, ToolApprovalSettings settings) {
