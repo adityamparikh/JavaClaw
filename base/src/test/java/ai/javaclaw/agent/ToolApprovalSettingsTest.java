@@ -105,15 +105,19 @@ class ToolApprovalSettingsTest {
     }
 
     @Test
-    void aCallRefusedBecauseNobodyCanBeAskedIsReportedForItsSessionOnce() {
+    void aRefusedCallIsReportedForItsSessionOnce() {
         ToolApprovals approvals = new ToolApprovals(store.service, turns, store.grants);
 
         approvals.decidedByPolicy("s1", "call-1", "weather", ToolApprovalOutcome.NO_ONE_TO_ASK);
         approvals.decidedByPolicy("s2", "call-1", "weather", ToolApprovalOutcome.DENIED_BY_POLICY);
+        approvals.decidedByPolicy("s3", "call-1", "weather", ToolApprovalOutcome.DENIED_BY_GRANT);
+        approvals.decidedByPolicy("s4", "call-1", "weather", ToolApprovalOutcome.ALLOWED_BY_GRANT);
 
         assertThat(approvals.takeBlocked("s1")).isTrue();
         assertThat(approvals.takeBlocked("s1")).isFalse();
-        assertThat(approvals.takeBlocked("s2")).isFalse();
+        assertThat(approvals.takeBlocked("s2")).isTrue();
+        assertThat(approvals.takeBlocked("s3")).isTrue();
+        assertThat(approvals.takeBlocked("s4")).isFalse();
     }
 
     record Answer(String text) {}

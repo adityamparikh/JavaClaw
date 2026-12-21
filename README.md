@@ -322,9 +322,9 @@ agent:
       routine-threshold: 0.75   # default
 ```
 
-Name monitoring tasks only. In a trial with `d1-omni:600m`, "Reminder: call mum" was judged routine with probability 1.0, so don't list reminders or digests.
+Name monitoring tasks only. In a trial with `d1-omni:600m`, "Reminder: call mum" was judged routine with probability 1.0, so don't list reminders or digests. The model reads the result text, so text a task picked up from a web page or a mail could talk it into staying quiet. Don't list a task whose missed alert would hurt.
 
-One-off tasks, tasks waiting for your input, and runs where a tool call was not run because no one could be asked always notify. So does any unclear or failed answer. The result is saved in the task file either way.
+One-off tasks, tasks waiting for your input, and runs where a tool call was refused always notify. So does any unclear or failed answer. The result is saved in the task file either way.
 
 ### Dynamic Tool Discovery
 

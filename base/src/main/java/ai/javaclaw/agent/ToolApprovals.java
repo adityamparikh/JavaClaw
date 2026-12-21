@@ -58,7 +58,7 @@ public class ToolApprovals {
      */
     private final Map<String, Decided> decided = new ConcurrentHashMap<>();
 
-    /** Sessions in which a call was not run because nobody could be asked. */
+    /** Sessions in which the policy refused a call, so their run could not do all it wanted to. */
     private final Set<String> blocked = ConcurrentHashMap.newKeySet();
 
     public ToolApprovals(SessionService sessionService, TurnService turns, ToolGrants grants) {
@@ -178,13 +178,13 @@ public class ToolApprovals {
      * can be asked, or decided by a grant.
      */
     public void decidedByPolicy(String sessionId, String toolCallKey, String toolName, ToolApprovalOutcome outcome) {
-        if (outcome == ToolApprovalOutcome.NO_ONE_TO_ASK) {
+        if (outcome != ToolApprovalOutcome.ALLOWED_BY_GRANT) {
             blocked.add(sessionId);
         }
         log(sessionId, toolCallKey, toolName, outcome);
     }
 
-    /** Whether a call of the session was refused because nobody could be asked, since this was last asked. */
+    /** Whether the policy refused a call of the session since this was last asked. */
     public boolean takeBlocked(String sessionId) {
         return blocked.remove(sessionId);
     }
