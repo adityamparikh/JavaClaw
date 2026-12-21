@@ -63,6 +63,13 @@ class DecisionToolCallScreenTest {
         verifyNoInteractions(configured);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"003b", "007c", "0026", "003c", "003e", "0024", "0060", "000a", "000d"})
+    void neverJudgesShellSyntaxHiddenInAJsonEscape(String code) {
+        assertThat(screen().onlyReads(bash("{\"command\":\"ls\\u" + code + " rm x\"}"))).isFalse();
+        verifyNoInteractions(configured);
+    }
+
     @Test
     void stopsEverythingWithoutADecisionModel() {
         when(configured.get()).thenReturn(Optional.empty());

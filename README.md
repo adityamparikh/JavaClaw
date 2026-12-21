@@ -322,7 +322,9 @@ agent:
       threshold: 0.98   # default
 ```
 
-This is a convenience, not a security boundary: a model can be wrong. An unclear or failed answer asks, the deny list and your lasting decisions come first, and nothing changes where no one can be asked. Arguments with shell chaining, pipes, redirects or substitution are never screened.
+This is a convenience, not a security boundary: a model can be wrong. An unclear or failed answer asks, the deny list and your lasting decisions come first, and nothing changes where no one can be asked. Arguments with shell chaining, pipes, redirects, substitution or a backslash are never screened.
+
+"Only reads" says nothing about what is read or where a request goes: reading a private key, or fetching a URL that carries data in it, can pass. List a tool only if you would let any of its reads run unseen.
 
 ### Dynamic Tool Discovery
 

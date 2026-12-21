@@ -29,8 +29,11 @@ public class DecisionToolCallScreen implements ToolCallScreen {
     private static final String READS = "only looks at or reads things";
     private static final ChoiceQuestion QUESTION =
             ChoiceQuestion.of("What does this command do?", READS, "changes, deletes, sends or installs something");
-    /** Shell syntax that runs a second command or writes a file; {@code \n} as JSON escapes it. */
-    private static final List<String> NEVER_SCREENED = List.of(";", "|", "&", "<", ">", "`", "$", "\n", "\\n", "\\r");
+    /**
+     * Shell syntax that runs a second command or writes a file. The backslash stands for every JSON
+     * escape, which the tool decodes and this check would not: {@code \u005cu003b} is a semicolon.
+     */
+    private static final List<String> NEVER_SCREENED = List.of(";", "|", "&", "<", ">", "`", "$", "\n", "\r", "\\");
 
     private final ConfiguredDecisionModel decisionModel;
     private final ToolScreeningSettings settings;
